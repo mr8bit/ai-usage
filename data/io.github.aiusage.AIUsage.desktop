@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=AI Usage
+GenericName=AI Usage Monitor
+Comment=Track Claude and Codex usage limits in the system tray
+Exec=ai-usage --window
+TryExec=python3
+Icon=io.github.aiusage.AIUsage
+Terminal=false
+Categories=Utility;System;Monitor;
+Keywords=AI;Claude;Codex;ChatGPT;Usage;
+StartupNotify=true
+StartupWMClass=io.github.aiusage.AIUsage

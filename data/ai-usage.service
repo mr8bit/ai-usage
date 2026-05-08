@@ -1,0 +1,21 @@
+[Unit]
+Description=AI Usage tray indicator
+Documentation=https://github.com/mr8bit/ai-usage
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/ai-usage
+Restart=on-failure
+RestartSec=5
+# Don't restart in a tight loop if something is fundamentally broken.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+# Keep the indicator's stdout/stderr in the user journal.
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ai-usage
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,5 +1,12 @@
 # AI Usage
 
+[![License: MIT](https://img.shields.io/github/license/mr8bit/ai-usage?color=blue)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue?logo=python&logoColor=white)](https://www.python.org/)
+[![Platform: Linux](https://img.shields.io/badge/platform-Linux-success?logo=linux&logoColor=white)](#requirements)
+[![No Python deps](https://img.shields.io/badge/python%20deps-stdlib%20only-success)](pyproject.toml)
+[![Latest release](https://img.shields.io/github/v/release/mr8bit/ai-usage?include_prereleases&sort=semver)](https://github.com/mr8bit/ai-usage/releases)
+[![CI](https://github.com/mr8bit/ai-usage/actions/workflows/ci.yml/badge.svg)](https://github.com/mr8bit/ai-usage/actions/workflows/ci.yml)
+
 A native Linux tray indicator and desktop window that shows your **Claude** (Anthropic) and **Codex / ChatGPT** (OpenAI) usage limits at a glance.
 
 Inspired by the GNOME Shell extension [brainusage](https://github.com/AltairInglorious/brainusage), reimagined as a standalone, self-contained app:
@@ -72,6 +79,21 @@ gnome-extensions enable ubuntu-appindicators@ubuntu.com
 ---
 
 ## Install
+
+### Option A — `.deb` package (Debian / Ubuntu)
+
+Grab the latest `.deb` from the [Releases page](https://github.com/mr8bit/ai-usage/releases/latest) and install it:
+
+```bash
+sudo apt install ./ai-usage_*.deb
+systemctl --user enable --now ai-usage
+```
+
+This installs `/usr/bin/ai-usage`, the desktop entry, the icon, and a `systemd --user`
+unit at `/usr/lib/systemd/user/ai-usage.service`. After enabling, the tray indicator
+starts immediately and at every login.
+
+### Option B — install script (any Linux)
 
 ```bash
 git clone https://github.com/mr8bit/ai-usage.git

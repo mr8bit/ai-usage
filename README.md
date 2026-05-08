@@ -93,7 +93,20 @@ This installs `/usr/bin/ai-usage`, the desktop entry, the icon, and a `systemd -
 unit at `/usr/lib/systemd/user/ai-usage.service`. After enabling, the tray indicator
 starts immediately and at every login.
 
-### Option B — install script (any Linux)
+### Option B — pull `.deb` from GitHub Container Registry
+
+The same `.deb` is also published as an OCI artifact at
+`ghcr.io/mr8bit/ai-usage`, so it shows up in the repo's **Packages** sidebar.
+Extract it with `docker` (or `podman`):
+
+```bash
+docker create --name ai-usage-extract ghcr.io/mr8bit/ai-usage:latest
+docker cp ai-usage-extract:/ai-usage.deb .
+docker rm  ai-usage-extract
+sudo apt install ./ai-usage.deb
+```
+
+### Option C — install script (any Linux)
 
 ```bash
 git clone https://github.com/mr8bit/ai-usage.git

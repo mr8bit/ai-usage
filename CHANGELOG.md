@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `systemd --user` service unit with `Restart=on-failure` and login auto-start.
 - `scripts/install.sh` / `scripts/uninstall.sh` for end-user setup.
 - `.deb` package for Debian/Ubuntu, attached to the GitHub Release.
+- OCI artifact mirror of the `.deb` published to GitHub Container Registry
+  (`ghcr.io/mr8bit/ai-usage`) — visible in the repo's **Packages** sidebar.
 
 [Unreleased]: https://github.com/mr8bit/ai-usage/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/mr8bit/ai-usage/releases/tag/v0.1.0

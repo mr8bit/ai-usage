@@ -4,13 +4,20 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to (re)publish (e.g. v0.1.0). Skips GitHub Release; only pushes the GHCR image."
+        required: true
+        default: "v0.1.0"
 
 permissions:
   contents: write
+  packages: write
 
 jobs:
   release:
-    name: Build .deb and publish GitHub Release
+    name: Build .deb, publish GitHub Release and GHCR image
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,38 +25,81 @@ jobs:
       - name: Install build tools
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends dpkg-dev fakeroot
 
-      - name: Derive version from tag
+      - name: Derive version
         id: ver
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            tag="${{ github.event.inputs.tag }}"
+          else
+            tag="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=$tag"               >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}"       >> "$GITHUB_OUTPUT"
 
       - name: Build .deb
         run: bash scripts/build-deb.sh "${{ steps.ver.outputs.version }}"
 
       - name: Extract release notes for this version
-        id: notes
+        if: github.event_name == 'push'
         run: |
           version="${{ steps.ver.outputs.version }}"
-          # Pull the section between "## [<version>] - <date>" and the next "## [".
           awk -v v="$version" '
             $0 ~ "^## \\[" v "\\]" { found=1; next }
             found && /^## \[/      { exit }
             found                  { print }
           ' CHANGELOG.md > release-notes.md
           if [ ! -s release-notes.md ]; then
-            echo "Release ${GITHUB_REF_NAME}" > release-notes.md
+            echo "Release ${{ steps.ver.outputs.tag }}" > release-notes.md
           fi
           cat release-notes.md
 
       - name: Create or update GitHub Release
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
-            echo "Release ${GITHUB_REF_NAME} already exists — uploading .deb."
-            gh release upload "${GITHUB_REF_NAME}" dist/*.deb --clobber
+          tag="${{ steps.ver.outputs.tag }}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists — uploading .deb."
+            gh release upload "$tag" dist/*.deb --clobber
           else
-            gh release create "${GITHUB_REF_NAME}" \
-              --title "AI Usage ${GITHUB_REF_NAME}" \
+            gh release create "$tag" \
+              --title "AI Usage $tag" \
               --notes-file release-notes.md \
               dist/*.deb
           fi
+
+      - name: Stage OCI artifact (deb-only image)
+        run: |
+          mkdir -p oci-stage
+          cp dist/ai-usage_${{ steps.ver.outputs.version }}_all.deb oci-stage/ai-usage.deb
+          cat > oci-stage/Dockerfile <<EOF
+          FROM scratch
+          LABEL org.opencontainers.image.title="AI Usage"
+          LABEL org.opencontainers.image.description="GTK3 tray indicator for Claude and Codex usage limits — Debian package payload"
+          LABEL org.opencontainers.image.source="https://github.com/mr8bit/ai-usage"
+          LABEL org.opencontainers.image.url="https://github.com/mr8bit/ai-usage"
+          LABEL org.opencontainers.image.documentation="https://github.com/mr8bit/ai-usage#install"
+          LABEL org.opencontainers.image.licenses="MIT"
+          LABEL org.opencontainers.image.version="${{ steps.ver.outputs.version }}"
+          COPY ai-usage.deb /ai-usage.deb
+          EOF
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push GHCR image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./oci-stage
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/ai-usage:${{ steps.ver.outputs.version }}
+            ghcr.io/${{ github.repository_owner }}/ai-usage:latest
